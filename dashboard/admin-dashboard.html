@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>Campus Portal</strong>
+    <div class="who"><span id="who-name"></span><span id="who-role" class="badge"></span><button id="logout" class="btn ghost">Log out</button></div>
+  </header>
+  <main class="wrap">
+    <section class="card wide">
+      <h2>Overview</h2>
+      <div class="stats" id="stats"></div>
+    </section>
+    <section class="card wide">
+      <h2>Add a user</h2>
+      <form id="add-form" class="form-grid">
+        <label>Full name <input id="n-name" required></label>
+        <label>Username <input id="n-user" required autocomplete="off"></label>
+        <label>Password <input id="n-pass" type="password" required autocomplete="new-password"></label>
+        <label>Role <select id="n-role"></select></label>
+        <button class="btn" type="submit">Add user</button>
+      </form>
+      <p id="add-msg" class="note" role="status"></p>
+    </section>
+    <section class="card wide">
+      <h2>Manage users and roles</h2>
+      <table>
+        <thead><tr><th>Name</th><th>Username</th><th>Role</th><th></th></tr></thead>
+        <tbody id="user-rows"></tbody>
+      </table>
+      <p id="row-msg" class="note" role="status"></p>
+    </section>
+    <section class="card">
+      <h2>Announcements</h2>
+      <div id="announcements"></div>
+    </section>
+    <section class="card">
+      <h2>Audit log</h2>
+      <table><tbody id="audit"></tbody></table>
+    </section>
+  </main>
+  <script src="../js/auth.js"></script>
+  <script src="../js/ui.js"></script>
+  <script>
+    const session = initPage(["admin"]);
+    if (session) {
+      const roleOptions = (sel) => Object.keys(ROLE_LABELS)
+        .map(r => `<option value="${r}" ${r === sel ? "selected" : ""}>${ROLE_LABELS[r]}</option>`).join("");
+      $("#n-role").innerHTML = roleOptions("user");
+
+      function render() {
+        const users = getUsers();
+        const count = (r) => users.filter(u => u.role === r).length;
+        $("#stats").innerHTML = Object.keys(ROLE_LABELS)
+          .map(r => `<div><strong>${count(r)}</strong>${esc(ROLE_LABELS[r])}</div>`).join("");
+
+        $("#user-rows").innerHTML = users.map(u => {
+          const me = u.username === session.username;
+          return `<tr>
+            <td>${esc(u.name)}</td><td>${esc(u.username)}</td>
+            <td><select data-role-for="${esc(u.username)}" aria-label="Role for ${esc(u.username)}" ${me ? "disabled" : ""}>${roleOptions(u.role)}</select></td>
+            <td>${me ? '<span class="muted">You</span>' : `<button class="btn danger" data-del="${esc(u.username)}">Delete</button>`}</td>
+          </tr>`;
+        }).join("");
+
+        renderAnnouncements($("#announcements"), true);
+        $("#audit").innerHTML = read(KEYS.audit, []).slice(0, 10)
+          .map(l => `<tr><td>${esc(l.who)}</td><td>${esc(l.action)}<br><small>${esc(l.at)}</small></td></tr>`).join("")
+          || `<tr><td class="muted">Nothing logged yet.</td></tr>`;
+      }
+      render();
+
+      $("#add-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const r = addUser($("#n-name").value.trim(), $("#n-user").value.trim(), $("#n-pass").value, $("#n-role").value);
+        flash($("#add-msg"), r, "User added.");
+        if (r.ok) { e.target.reset(); render(); }
+      });
+
+      $("#user-rows").addEventListener("change", (e) => {
+        const name = e.target.dataset.roleFor;
+        if (!name) return;
+        flash($("#row-msg"), setUserRole(name, e.target.value), "Role updated.");
+        render();
+      });
+
+      document.addEventListener("click", (e) => {
+        const del = e.target.dataset.del;
+        const ann = e.target.dataset.annDel;
+        if (del && confirm("Delete " + del + "?")) {
+          flash($("#row-msg"), deleteUser(del), "User deleted.");
+          render();
+        }
+        if (ann) { deleteAnnouncement(Number(ann)); render(); }
+      });
+    }
+  </script>
+</body>
+</html>

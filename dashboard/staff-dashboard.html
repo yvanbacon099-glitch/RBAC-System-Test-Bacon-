@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>Campus Portal</strong>
+    <div class="who"><span id="who-name"></span><span id="who-role" class="badge"></span><button id="logout" class="btn ghost">Log out</button></div>
+  </header>
+  <main class="wrap">
+    <section class="card">
+      <h2>Post an announcement</h2>
+      <form id="post-form" class="stack">
+        <label>Title <input id="a-title" required></label>
+        <label>Message <textarea id="a-body" rows="3" required></textarea></label>
+        <button class="btn" type="submit">Post announcement</button>
+      </form>
+      <p id="post-msg" class="note" role="status"></p>
+    </section>
+    <section class="card">
+      <h2>My access</h2>
+      <p class="muted">Signed in as <strong id="p-name"></strong></p>
+      <ul class="perms" id="perms"></ul>
+    </section>
+    <section class="card wide">
+      <h2>Students</h2>
+      <table><thead><tr><th>Name</th><th>Username</th></tr></thead><tbody id="students"></tbody></table>
+    </section>
+    <section class="card wide">
+      <h2>Announcements</h2>
+      <div id="announcements"></div>
+    </section>
+  </main>
+  <script src="../js/auth.js"></script>
+  <script src="../js/ui.js"></script>
+  <script>
+    const session = initPage(["staff"]);
+    if (session) {
+      $("#p-name").textContent = session.name;
+      renderPermissions($("#perms"), session.role);
+
+      function render() {
+        const students = getUsers().filter(u => u.role === "user");
+        $("#students").innerHTML = students.length
+          ? students.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td></tr>`).join("")
+          : `<tr><td colspan="2" class="muted">No students yet.</td></tr>`;
+        renderAnnouncements($("#announcements"), false);
+      }
+      render();
+
+      $("#post-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const r = postAnnouncement($("#a-title").value.trim(), $("#a-body").value.trim());
+        flash($("#post-msg"), r, "Announcement posted.");
+        if (r.ok) { e.target.reset(); render(); }
+      });
+    }
+  </script>
+</body>
+</html>

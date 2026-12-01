@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>Campus Portal</strong>
+    <div class="who"><span id="who-name"></span><span id="who-role" class="badge"></span><button id="logout" class="btn ghost">Log out</button></div>
+  </header>
+  <main class="wrap">
+    <section class="card">
+      <h2>My profile</h2>
+      <p><strong id="p-name"></strong><br><span class="muted" id="p-user"></span></p>
+      <h3>What your role can do</h3>
+      <ul class="perms" id="perms"></ul>
+    </section>
+    <section class="card locked">
+      <h2>Staff and admin tools</h2>
+      <p>Posting announcements, viewing students, and managing users are available to staff and admins only.</p>
+    </section>
+    <section class="card wide">
+      <h2>Announcements</h2>
+      <div id="announcements"></div>
+    </section>
+  </main>
+  <script src="../js/auth.js"></script>
+  <script src="../js/ui.js"></script>
+  <script>
+    const session = initPage(["user"]);
+    if (session) {
+      $("#p-name").textContent = session.name;
+      $("#p-user").textContent = "@" + session.username;
+      renderPermissions($("#perms"), session.role);
+      renderAnnouncements($("#announcements"), false);
+    }
+  </script>
+</body>
+</html>
